@@ -2,9 +2,10 @@ import { places, routes, sources, checked } from './data.js';
 import { statuses, uid, daysBetween, generate, priceFor, quoteValue, quoteCategories, extract } from './model.js';
 import { camera, mountMap } from './map.js';
 import { fallback, latestRates, rateSource } from './rates.js';
+import { featured, tripNotes, draftOptions, datedDraft } from './discovery.js';
 
 const key='wander-planner-v1';
-const tabs=['探索地图','愿望清单','参考路线','我的行程','机票与酒店'];
+const tabs=[[0,'发现'],[1,'收藏'],[3,'规划'],[4,'决策']];
 const newPlan=(name='方案 A',start='',end='')=>({id:uid(),name,start,end,days:{},deferred:[]});
 const initialPlan=newPlan();
 const defaults={
@@ -14,6 +15,7 @@ const defaults={
 let state;
 try {state=JSON.parse(localStorage.getItem(key))||defaults;} catch {state=defaults;}
 let tab=0,selected='tengu',category='全部',editingProject=false,editingQuote=null,dragged=null;
+let discoveryMode='feed',guideId=null;
 let cleanups=[],noticeTimer;
 let fx=fallback;
 const $=id=>document.getElementById(id);
@@ -55,6 +57,38 @@ function projectView(){
   ${input('交通偏好','transport',p.transport)}${input('预算上限与币种','budget',p.budget)}</div>
   ${textArea('偏好与约束','notes',p.notes)}<div class="actions"><button class="primary">保存旅行项目</button>${button('project','关闭')}</div></form>`;
 }
+function guide(place){
+  const story=featured.find(entry=>entry.id===place.id);
+  if(!story)return '';
+  const notes=story.notes.map(key=>tripNotes[key]);
+  return `<article class="card judgment" id="place-guide">
+  <div class="guide-heading"><div><p class="eyebrow">${h(story.theme)}</p><h2>${h(place.name)}</h2></div><span class="pill">${h(story.recommendation)}</span></div>
+  <p class="guide-lead">${h(story.lead)}</p>
+  <dl><dt>为什么去</dt><dd>${h(story.payoff)}</dd><dt>什么情况下跳过</dt><dd>${h(story.caveat)}</dd>
+  <dt>无车怎么去</dt><dd>${h(place.travel)}</dd><dt>费用</dt><dd>${h(story.fee)}</dd></dl>
+  <div class="guide-sources"><h3>读到的实际经历</h3>
+  ${notes.map(note=>`<section class="source-entry"><span class="pill">${h(note.type)}</span><h4>${link(note.url,note.title)}</h4><p>${h(note.text)}</p></section>`).join('')}
+  <p class="subtle">人工编选 · 查阅 2026-12-05 · ${link(place.url,'官方资料')}${story.extra?' · '+link(...story.extra):''}</p></div>
+  <div class="actions">${button('save-place',state.saved[place.id]&&state.saved[place.id]!=='不感兴趣'?'取消收藏':'收藏体验',place.id,'class="primary"')}${button('show-on-map','在地图看位置',place.id)}</div>
+  </article>`;
+}
+function discovery(){
+  const modes=`<div class="chips browse-modes">${button('discovery-mode','精选体验','feed','aria-pressed="'+(discoveryMode==='feed')+'"')}${button('discovery-mode','探索地图','map','aria-pressed="'+(discoveryMode==='map')+'"')}</div>`;
+  if(discoveryMode==='map')return modes+explore();
+  const active=guideId&&find(guideId);
+  return `<section class="discovery-heading"><div><h2>发现你喜欢的北海道</h2><p>从札幌出发，挑几件真正想做的事。</p></div>
+  ${button('tab','看三日草案',3,'class="planner-link"')}</section>${modes}<div class="discovery-grid">
+  ${featured.map(story=>{
+    const place=find(story.id), saved=Boolean(state.saved[place.id]&&state.saved[place.id]!=='不感兴趣');
+    return `<article class="experience-card">
+    <div class="experience-cover"><img src="${h(story.image)}" alt="${h(place.name)}实景" ${story.id==='funami'?'fetchpriority="high"':'loading="lazy"'}><span class="cover-tag">${h(place.area)}</span>
+    ${button('save-place',saved?'♥':'♡',place.id,'class="heart" aria-label="'+(saved?'取消收藏':'收藏')+h(place.name)+'" aria-pressed="'+saved+'"')}</div>
+    <div class="experience-copy"><p class="subtle">${h(story.theme)} · ${h(story.recommendation)}</p><h3>${h(place.name)}</h3><p>${h(story.lead)}</p>
+    <p class="photo-credit">${link(story.photoPage||place.url,story.photoBy+'实景')}</p>
+    ${button('guide','看体验与依据',place.id,'class="evidence-button" aria-expanded="'+(guideId===place.id)+'"')}</div></article>`;
+  }).join('')}</div>${active?guide(active):''}
+  <p class="source-policy">精选依据为已读游客原文及官方交通资料，按冬季无车出行的取舍人工编选。具有明确导购内容的原文单独标记；没有计算全站口碑排名。</p>`;
+}
 function explore(){
   const filters=['全部',...new Set(places.flatMap(p=>p.tags))];
   const visible=places.filter(p=>category==='全部'||p.tags.includes(category));
@@ -70,7 +104,7 @@ function explore(){
   <div class="explore"><div class="map-shell"><div id="map" class="map" tabindex="0" aria-label="北海道地点地图"></div>
   <div class="map-controls"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-home">复位</button></div>
   <div class="attribution">${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</div><p class="map-hint subtle">底图载入中。离线时可用坐标点和地点列表。</p></div>
-  <aside><article class="card detail"><span class="pill">${h(place.area)} · ${h(place.tags.join(' / '))}</span><h2>${h(place.name)}</h2>${photo(place)}
+  <aside>${guide(place)}<article class="card detail"><span class="pill">${h(place.area)} · ${h(place.tags.join(' / '))}</span><h2>${h(place.name)}</h2>${photo(place)}
   <p>${h(place.travel)}</p><p class="subtle">${place.price!==undefined?'¥'+n(place.price)+'／成人 · '+h(place.priceNote):'活动费用待核对'}<br>官方资料 · 查询 ${checked} · ${link(place.url,'打开来源')}</p>
   <div class="actions">${select('收藏状态','place-status',statuses,state.saved[place.id]||statuses[0],'data-place="'+place.id+'"')}
   ${button('save-place',state.saved[place.id]&&state.saved[place.id]!=='不感兴趣'?'取消收藏':'收藏地点',place.id)}</div>
@@ -93,10 +127,20 @@ function wishes(){
   <div class="actions">${w.place?button('go-place','地图查看',w.id):button('remove-wish','移除愿望',w.id)}</div></article>`).join('')||'<p>还没有收藏或愿望。</p>'}</div>`;
 }
 function reference(){
-  return `<p>按耗时、覆盖地点和已知费用比较。团体巴士依赖整条产品的集合与接送安排，单独收藏景点后请另查公共交通。</p>
+  return `${planningNav()}<p>按耗时、覆盖地点和已知费用比较。团体巴士依赖整条产品的集合与接送安排，单独收藏景点后请另查公共交通。</p>
   <div class="grid">${routes.map(r=>`<article class="card"><span class="pill">${h(r.type)}</span><h2>${h(r.name)}</h2><p class="metric">${h(r.time)} · ${h(r.price||'日期报价未核验')}</p><p>${h(r.detail)}</p>
   <p class="subtle">公开资料查阅 ${checked} · ${link(r.url,r.type==='自由行参考'?'设施原文':'产品与库存查询')}</p><div class="actions">${button('route',state.routeIds.includes(r.id)?'取消收藏路线':'收藏整条路线',r.id)}
-  ${r.places.map(id=>button('route-place',find(id).name+(state.saved[id]&&state.saved[id]!=='不感兴趣'?' ✓':' ＋'),id)).join('')}</div></article>`).join('')}</div>`;
+  </div>${r.places.length?`<ol class="route-timeline">${r.places.map(id=>`<li><span>${h(find(id).name)}</span>${button('route-place',state.saved[id]&&state.saved[id]!=='不感兴趣'?'已收藏':'收藏地点',id)}</li>`).join('')}</ol>`:''}</article>`).join('')}</div>`;
+}
+function planningNav(){
+  return `<div class="chips">${button('tab','我的方案',3,'aria-pressed="'+(tab===3)+'"')}${button('tab','参考路线',2,'aria-pressed="'+(tab===2)+'"')}</div>`;
+}
+function suggestedPlans(){
+  return `<section class="starter"><h2>先拿一份能改的三日草案</h2><p>每天从札幌出发并回札幌。填写第一个完整游览日，草案会另存为新方案。</p>
+  <div class="grid">${draftOptions.map(option=>`<form class="card" data-form="draft"><input type="hidden" name="option" value="${option.id}">
+  <span class="pill">自由行草案 · 班次和名额待确认</span><h3>${h(option.name)}</h3>
+  <ol class="route-timeline">${option.days.map(ids=>`<li><span>${ids.map(id=>h(find(id).name)).join(' → ')}</span></li>`).join('')}</ol>
+  <p class="subtle">${h(option.note)}</p>${input('第一个完整游览日','start','','date','required')}<div class="actions"><button class="primary">另存这份草案</button></div></form>`).join('')}</div></section>`;
 }
 function tripTotals(p) {
   let activity=0, missing=0, minutes=0;
@@ -112,7 +156,7 @@ function tripTotals(p) {
 function itinerary(){
   const p=plan(), dates=daysBetween(p.start,p.end), totals=tripTotals(p);
   const dayKeys=[...new Set([...dates,...Object.keys(p.days)])].sort();
-  return `<section class="card"><div class="actions">${state.plans.map(x=>button('plan',x.name,x.id,'aria-pressed="'+(p.id===x.id)+'"')).join('')}${button('new-plan','复制新方案')}</div>
+  return `${planningNav()}${suggestedPlans()}<section class="card" id="trip-plan"><div class="actions">${state.plans.map(x=>button('plan',x.name,x.id,'aria-pressed="'+(p.id===x.id)+'"')).join('')}${button('new-plan','复制新方案')}</div>
   <form data-form="plan"><h2>日期与候选地点</h2><div class="field-grid">${input('方案名','name',p.name,'text','required')}
   ${input('抵达日','start',p.start,'date','required')}${input('离开日','end',p.end,'date','required')}</div>
   <div class="actions"><button name="intent" value="save">更新日期</button><button name="intent" value="generate" class="primary">从收藏生成</button></div></form>
@@ -203,17 +247,17 @@ function decisions(){
   ${textArea('航段、房晚、站点步行、早餐、温泉或接驳备注','notes',seed.notes)}
   <div class="actions"><button class="primary">保存报价</button>${seed.id?button('cancel-quote','取消编辑'):''}</div></form>`;
 }
-const renderers=[explore,wishes,reference,itinerary,decisions];
+const renderers=[discovery,wishes,reference,itinerary,decisions];
 function render(){
   cleanups.forEach(fn=>fn());cleanups=[];
   $('trip-name').textContent=state.project.name;
   $('trip-meta').textContent=[state.project.party+' 成人',state.project.base,state.project.transport,state.project.airports].filter(Boolean).join(' · ');
   $('trip-count').textContent=Object.values(state.saved).filter(x=>x!=='不感兴趣').length+' 个收藏 · '+state.plans.length+' 个方案';
-  $('navigation').innerHTML=tabs.map((name,i)=>button('tab',name,i,'aria-pressed="'+(tab===i&&!editingProject)+'"')).join('');
+  $('navigation').innerHTML=tabs.map(([i,name])=>button('tab',name,i,'aria-pressed="'+((tab===i||tab===2&&i===3)&&!editingProject)+'"')).join('');
   view.innerHTML=editingProject?projectView():renderers[tab]();
-  if(!editingProject&&tab===0){
+  if(!editingProject&&tab===0&&discoveryMode==='map'){
     const visible=places.filter(p=>category==='全部'||p.tags.includes(category));
-    mountMap($('map'),visible,selected,id=>choosePlace(id,false),cleanups);
+    mountMap($('map'),visible,selected,id=>{choosePlace(id,false);if(matchMedia('(max-width:720px)').matches)($('place-guide')||view.querySelector('.detail'))?.scrollIntoView({block:'start'});},cleanups);
     for(const img of view.querySelectorAll('.place-photo')) img.addEventListener('error',()=>{img.hidden=true;img.style.display='none';});
   }
 }
@@ -236,9 +280,12 @@ document.addEventListener('click',event=>{
   const {action,id}=el.dataset;
   const p=plan();
   if(action==='tab'){editingProject=false;tab=Number(id);render();return;}
+  if(action==='discovery-mode'){discoveryMode=id;render();return;}
+  if(action==='guide'){guideId=id;render();$('place-guide')?.scrollIntoView({block:'start'});return;}
+  if(action==='show-on-map'){discoveryMode='map';category='全部';choosePlace(id);$('map')?.scrollIntoView({block:'start'});return;}
   if(action==='project'){editingProject=!editingProject;render();return;}
   if(action==='filter'){category=id;choosePlace(places.find(x=>id==='全部'||x.tags.includes(id)).id,false);return;}
-  if(action==='place'||action==='go-place'){tab=0;if(action==='go-place')category='全部';choosePlace(id);return;}
+  if(action==='place'||action==='go-place'){tab=0;discoveryMode='map';if(action==='go-place')category='全部';choosePlace(id);return;}
   if(action==='edit-quote'||action==='cancel-quote'){
     editingQuote=action==='edit-quote'?id:null;render();$('quote-form')?.scrollIntoView({block:'start'});return;
   }
@@ -312,6 +359,16 @@ view.addEventListener('submit',event=>{
   const hasBadUrl=data.url&&!url(data.url);
   if(hasBadUrl){toast('请输入 http 或 https 来源链接。');return;}
   switch(form.dataset.form){
+    case 'draft':{
+      const option=draftOptions.find(item=>item.id===data.option);
+      if(!option)return;
+      const dates=datedDraft(option.days,data.start);
+      if(!dates)return;
+      const range=Object.keys(dates), next=newPlan(option.name,range[0],range.at(-1));
+      next.days=Object.fromEntries(Object.entries(dates).map(([date,ids])=>[date,{locked:false,items:ids.map(id=>({id,min:find(id).min,cost:''}))}]));
+      state.plans.push(next);state.planId=next.id;
+      save('已另存为新方案');render();$('trip-plan')?.scrollIntoView({block:'start'});return;
+    }
     case 'project':state.project=data;editingProject=false;break;
     case 'wish':state.wishes.push({...data,id:uid()});break;
     case 'article':state.articles.push({...data,checked:new Date().toISOString()});break;
