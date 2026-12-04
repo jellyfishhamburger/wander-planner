@@ -13,11 +13,16 @@ export const places = [
   {id:'temiya',name:'旧手宫线遗址',area:'小樽',tags:['摄影'],lat:43.1982,lng:141.0006,min:50,url:'https://www.visit-hokkaido.jp/en/spot/detail_10528.html',travel:'北海道旅游局标注，从 JR 小樽站步行约 15 分钟。'},
   {id:'blue',name:'白金青池',area:'美瑛',tags:['自然风光','摄影'],lat:43.4934,lng:142.6147,min:60,url:'https://www.biei-hokkaido.jp/en/facility/shirogane-blue-pond',travel:'从美瑛站搭道北巴士。先核对末班和点灯日期，冬季积雪可能覆盖水面。'},
   {id:'falls',name:'白须瀑布',area:'美瑛',tags:['自然风光','摄影'],lat:43.4755,lng:142.6393,min:45,url:'https://www.biei-hokkaido.jp/en/27188',travel:'到白金温泉一带，冬季巴士班次和步行路况需查。'},
+  {id:'tree',name:'美瑛圣诞树',area:'美瑛',tags:['自然风光','摄影'],lat:43.5413,lng:142.4424,min:45,url:'https://www.biei-hokkaido.jp/en/27961',travel:'可查美瑛站旁观光案内所出发的冬季接驳。周围是私人农田，请遵守现场标识。'},
   {id:'ningle',name:'森林精灵露台',area:'富良野',tags:['摄影','特色体验'],lat:43.3224,lng:142.3546,min:50,url:'https://www.princehotels.co.jp/shinfurano/files/2025_10_hotelmap.pdf#page=2',travel:'位于新富良野王子酒店旁。冬季返程巴士和运营时间需确认。'},
   {id:'zoo',name:'旭山动物园',area:'旭川',tags:['特色体验'],lat:43.7684,lng:142.4812,min:150,url:'https://www.city.asahikawa.hokkaido.jp/asahiyamazoo/',travel:'在旭川站换乘巴士。冬季开放和企鹅散步以园方当天公告为准。'},
   {id:'ski',name:'札幌国际滑雪场',area:'札幌郊外',tags:['滑雪','特色体验'],lat:43.0725,lng:141.0812,min:300,url:sources.ski,travel:'往返雪场巴士需核对冬季班表并预约。初学者需确认教练、租具和雪道开放。',price:6700,priceNote:'成人常规季线上一日雪票，含税。租具、课程、接驳和可退押金另计。',start:'2026-11-20',end:'2027-03-31'},
   {id:'bath',name:'丰平峡温泉',area:'定山溪',tags:['温泉','特色体验'],lat:42.9528,lng:141.1542,min:120,url:sources.bath,travel:'搭乘往定山溪方向巴士，按设施官网核对到站与回程。',price:1300,priceNote:'成人日归入浴含税公布价，交通和毛巾另计。'},
   {id:'market',name:'二条市场',area:'札幌市区',tags:['美食'],lat:43.0587,lng:141.3578,min:60,url:'https://www.sapporo.travel/en/spot/facility/nijo_fish_market/',travel:'札幌市区，可从大通一带步行。各店营业和餐费不同。'},
+  {id:'odori',name:'大通公园',area:'札幌市区',tags:['摄影','特色体验'],lat:43.0599,lng:141.3476,min:60,url:'https://www.sapporo.travel/en/spot/facility/odori_park/',travel:'可搭地铁到大通站。冬季活动与点灯以当天公告为准。'},
+  {id:'moiwa',name:'藻岩山夜景',area:'札幌市区',tags:['摄影','自然风光'],lat:43.0222,lng:141.3222,min:120,url:'https://www.sapporo.travel/en/spot/facility/mount_moiwayama/',travel:'可乘市电至缆车入口站再换乘。出发前确认缆车风雪停运与回程时刻。'},
+  {id:'choco',name:'白色恋人公园',area:'札幌市区',tags:['美食','特色体验'],lat:43.0880,lng:141.2716,min:90,url:'https://www.sapporo.travel/en/spot/facility/shiroi_koibito_park/',travel:'从地铁宫之泽站步行。工厂参观、体验内容和费用请查园方。'},
+  {id:'moere',name:'莫埃来沼公园',area:'札幌市区',tags:['自然风光','摄影'],lat:43.1244,lng:141.4300,min:120,url:'https://www.sapporo.travel/en/spot/facility/moerenuma_park/',travel:'从市区搭乘地铁及巴士。冬季优先核对东入口和玻璃金字塔开放时间。'},
   {id:'hell',name:'登别地狱谷',area:'登别',tags:['自然风光','摄影'],lat:42.4964,lng:141.1483,min:75,url:'https://noboribetsu-spa.jp/en/spot/spot0034/',travel:'JR 登别站转巴士至登别温泉。确认冬季步道状况。'},
   {id:'toya',name:'洞爷湖温泉街',area:'洞爷湖',tags:['自然风光','温泉'],lat:42.5668,lng:140.8212,min:75,url:'https://www.laketoya.com/en/',travel:'JR 洞爷站与湖畔温泉街之间需换乘巴士。'}
 ];

@@ -1,6 +1,7 @@
 import { places, routes, sources, checked } from './data.js';
-import { statuses, uid, daysBetween, generate, priceFor, quoteValue, extract } from './model.js';
+import { statuses, uid, daysBetween, generate, priceFor, quoteValue, quoteCategories, extract } from './model.js';
 import { camera, mountMap } from './map.js';
+import { fallback, latestRates, rateSource } from './rates.js';
 
 const key='wander-planner-v1';
 const tabs=['探索地图','愿望清单','参考路线','我的行程','机票与酒店'];
@@ -14,6 +15,7 @@ let state;
 try {state=JSON.parse(localStorage.getItem(key))||defaults;} catch {state=defaults;}
 let tab=0,selected='tengu',category='全部',editingProject=false,editingQuote=null,dragged=null;
 let cleanups=[],noticeTimer;
+let fx=fallback;
 const $=id=>document.getElementById(id);
 const view=$('view');
 const h=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,6 +28,7 @@ const input=(label,name,value='',type='text',attrs='')=>`<label>${h(label)}<inpu
 const textArea=(label,name,value='')=>`<label>${h(label)}<textarea name="${name}">${h(value)}</textarea></label>`;
 const select=(label,name,options,value,attrs='')=>`<label>${h(label)}<select name="${name}" ${attrs}>${options.map(o=>`<option ${o===value?'selected':''}>${h(o)}</option>`).join('')}</select></label>`;
 const n=value=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(value);
+const yuan=value=>'¥'+n(value);
 function toast(message) {
   $('notice').textContent=message;clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>$('notice').textContent='',5500);
@@ -57,7 +60,7 @@ function explore(){
   const visible=places.filter(p=>category==='全部'||p.tags.includes(category));
   const place=visible.find(p=>p.id===selected)||visible[0];
   selected=place.id;
-  const articles=[...(place.id==='blue'||place.id==='falls'?[{type:'游客原文',title:'Letters from Asia 美瑛冬日游记',url:sources.diary,body:'作者记述了冬季公共巴士拥挤、订餐和摄影步行经历。',published:'2025-01-12',checked}]:[]),
+  const articles=[...(['blue','falls','tree'].includes(place.id)?[{type:'游客原文',title:'Letters from Asia 美瑛冬日游记',url:sources.diary,body:'作者记述了冬季公共巴士拥挤、订餐和摄影步行经历，其公开目录提到青池、白须瀑布和圣诞树。',published:'2025-01-12',checked}]:[]),
     ...(place.id==='tengu'?[{type:'新闻原文',title:'北海道 UHB ·《情书》取景地报道',url:sources.film,published:'2024-12-07',checked}]:[]),
     ...state.articles.filter(x=>x.place===place.id)];
   return `<div class="chips">${filters.map(c=>button('filter',c,c,'aria-pressed="'+(category===c)+'"')).join('')}</div>
@@ -73,7 +76,9 @@ function explore(){
   ${a.body?`<p>${a.type==='游客原文'?'AI 摘要 · ':''}${h(a.body)}</p>`:''}</div>`).join('')||'<p>等待补充游客记录。</p>'}
   <form data-form="article"><input type="hidden" name="place" value="${place.id}"><div class="field-grid">
   ${input('标题','title','','text','required')}${input('原始分享链接','url','','url')}${select('内容类型','type',['用户提供 · 未核验','游客原文链接 · 用户标记','AI 摘要 · 未核验'],'用户提供 · 未核验')}
-  ${input('发布日','published','','date')}</div>${textArea('笔记摘录或自己的记录','body')}<div class="actions"><button>保存来源</button></div></form></details></article>
+  ${input('发布日','published','','date')}</div>${textArea('笔记摘录或自己的记录','body')}<div class="actions"><button>保存来源</button></div></form>
+  <form data-form="article-batch"><input type="hidden" name="place" value="${place.id}"><p class="subtle">一次粘贴多条小红书分享文字，每条一行。将链接关联到当前地点，正文仍需打开来源核对。</p>
+  ${textArea('小红书分享文字','shares')}<div class="actions"><button>批量保存链接</button></div></form></details></article>
   <section class="card"><h3>地点列表 · ${visible.length}</h3><div class="place-list">${visible.map((p,i)=>`<button data-action="place" data-id="${p.id}" aria-pressed="${p.id===place.id}"><span>${i+1}. ${h(p.name)}</span><small>${h(p.area)}</small></button>`).join('')}</div></section></aside></div>`;
 }
 function wishes(){
@@ -110,7 +115,7 @@ function itinerary(){
   <div class="actions"><button name="intent" value="save">更新日期</button><button name="intent" value="generate" class="primary">从收藏生成</button></div></form>
   <p class="subtle">按必去优先及区域分组，参考住宿基地与签证日期。默认保留抵离日。生成会替换未锁定日；行程默认时间为可编辑的停留估算。</p>
   ${p.deferred.length?`<p class="warning">待安排 ${p.deferred.map(id=>h(find(id)?.name)).join('、')}</p>`:''}
-  <p class="metric">已计活动 ¥${n(totals.activity)} · 停留 ${n(totals.minutes/60)} 小时 · ${totals.missing} 项费用待填</p>
+  <p class="metric">已计活动 ${yuan(totals.activity*fx.rates.JPY)} 人民币 · 停留 ${n(totals.minutes/60)} 小时 · ${totals.missing} 项费用待填</p>
   <p class="subtle">按 ${state.project.party} 成人计算公布单价。雪票、入浴只是活动部分。交通、用餐和其他支出按已录报价计入。</p></section>
   <div class="grid">${dayKeys.map(date=>{
     const day=p.days[date]||{locked:false,items:[]};
@@ -135,8 +140,8 @@ function itinerary(){
   }).join('')}</div>`;
 }
 function decisions(){
-  const p=plan(), totals=tripTotals(p), cur=state.currency;
-  const activityRate=cur==='JPY'?1:Number(state.jpyRate);
+  const p=plan(), totals=tripTotals(p);
+  const activity=totals.activity*fx.rates.JPY;
   const seed=editingQuote?state.quotes.find(q=>q.id===editingQuote)||{}:{};
   const types=['机票','酒店','温泉住宿','地面交通','额外住宿','其他'];
   const priceStates=['用户手动录入','用户截图转录','缓存价格 · 用户提供','历史价格 · 用户提供','可订价格 · 用户观察未复核'];
@@ -144,22 +149,30 @@ function decisions(){
     (result[quote.group]??=[]).push(quote);
     return result;
   },Object.create(null));
-  return `<section class="card"><h2>机票与住宿方案比较</h2><p>同名组合内的报价会相加，可分别录入北海道往返、东京或大阪拆票、多程、连续住宿、分段住宿及温泉住宿。报价按本项目全员或一间房录入，未列支出另行确认。</p>
-  <form data-form="currency"><div class="field-grid">${select('比较币种','currency',['JPY','CNY','HKD','USD','TWD','KRW','EUR','SGD'],cur)}
-  ${input('1 JPY 兑换比较币种（人工汇率）','rate',state.jpyRate,'number','min="0" step="any"')}</div><div class="actions"><button>更新比较币种</button></div></form></section>
-  <div class="grid">${Object.entries(groups).map(([group,quotes])=>{
-    const known=quotes.map(q=>quoteValue(q,cur));
+  const comparisons=Object.entries(groups).map(([group,quotes])=>{
+    const known=quotes.map(q=>quoteValue(q,fx.rates));
+    const categories=quoteCategories(quotes,fx.rates);
     const subtotal=known.reduce((sum,v)=>sum+(v||0),0);
     const mismatch=quotes.some(q=>p.start&&q.start&&q.start<p.start||p.end&&q.end&&q.end>p.end);
     const partyMismatch=quotes.some(q=>q.party&&Number(q.party)!==Number(state.project.party));
-    const incomplete=known.some(x=>x===null)||(!activityRate&&totals.activity>0)||mismatch||partyMismatch;
-    return `<article class="card"><h3>${h(group)}</h3><p class="metric">机酒与附加项已计 ${n(subtotal)} ${cur}</p>
-    <p>加当前行程活动 ${incomplete?'待补汇率、日期或人数':n(subtotal+totals.activity*activityRate)+' '+cur} · ${totals.missing} 项活动费用待填</p>
+    const missingDates=quotes.some(q=>['机票','酒店','温泉住宿','额外住宿'].includes(q.type)&&(!q.start||!q.end));
+    const pendingTax=quotes.some(q=>!q.taxStatus||q.taxStatus==='待核对'||q.taxStatus==='报价有未含税费'&&!q.taxes);
+    const incomplete=known.some(x=>x===null)||mismatch||partyMismatch||missingDates||pendingTax||!categories.flight.count||!categories.stay.count||totals.missing>0;
+    return {group,quotes,known,categories,subtotal,mismatch,partyMismatch,missingDates,pendingTax,incomplete};
+  });
+  const cell=row=>!row.count?'未录入':yuan(row.total)+(row.missing?'（部分已知）':'');
+  return `<section class="card"><h2>机票与住宿方案比较</h2><p>按 ${state.project.party} 名成人比较。各组合分别加总机票、住宿和其他已录费用。报价以原币录入，表格统一换算为人民币。</p>
+  <p class="subtle">${fx.date} · ${fx.state} · ${link(rateSource,'Frankfurter 数据源')} · 实际支付可能含换汇手续费</p>
+  ${comparisons.length?`<div class="table-scroll"><table><thead><tr>${['组合','机票','住宿','其他已录','本行程活动','已知合计（CNY）'].map(title=>'<th scope="col">'+title+'</th>').join('')}</tr></thead><tbody>
+  ${comparisons.map(({group,categories,subtotal,incomplete})=>`<tr><th scope="row">${h(group)}</th><td>${cell(categories.flight)}</td><td>${cell(categories.stay)}</td><td>${cell(categories.other)}</td><td>${yuan(activity)}${totals.missing?'（部分已知）':''}</td><td>${yuan(subtotal+activity)}${incomplete?' · 待补齐':''}</td></tr>`).join('')}</tbody></table></div>`:''}</section>
+  <div class="grid">${comparisons.map(({group,quotes,known,mismatch,partyMismatch,missingDates,pendingTax})=>{
+    return `<article class="card"><h3>${h(group)}</h3>
     ${mismatch?'<p class="warning">报价日期超出当前行程，需复查。</p>':''}
     ${partyMismatch?'<p class="warning">报价人数与旅行项目不同，需重新询价。</p>':''}
+    ${missingDates||pendingTax?'<p class="warning">有报价缺少日期或税费确认，合计仅供参考。</p>':''}
     ${!quotes.some(q=>q.type==='机票')||!quotes.some(q=>['酒店','温泉住宿','额外住宿'].includes(q.type))?'<p class="warning">组合缺少机票或住宿报价。</p>':''}
     ${quotes.map((q,i)=>`<div class="compare"><strong>${h(q.name)}</strong> · ${h(q.type)}<p>${h(q.start||'日期待填')} → ${h(q.end||'日期待填')} · ${h(q.party||'未填')} 成人</p>
-    <p>${h(q.currency)} ${n(q.amount)} 原报价 · ${known[i]===null?'比较汇率待填':n(known[i])+' '+cur+'（含已录加项）'}</p>
+    <p><strong>${known[i]===null?'汇率暂缺':yuan(known[i])+' 人民币（含已录加项）'}</strong> · 原报价 ${h(q.currency)} ${n(q.amount)}</p>
     <p class="subtle">${h(q.status)} · 查价 ${h(q.observed)} · ${q.url?link(q.url,'报价来源'):'来源链接未提供'} · ${h(q.taxStatus||'税费未确认')}</p>
     ${q.ticket==='分开出票'?`<p class="warning">分开出票，需独立确认误机责任、行李重托和转机保障。 ${q.wait?'计划等候 '+h(q.wait)+' 分钟。':'等待时间未填。'} ${q.airports?h(q.airports):'转机机场未确认。'}</p>`:''}
     ${q.room||q.cancel||q.prepay?`<p>房型 ${h(q.room||'待查')} · 取消截止 ${h(q.cancel||'待查')} · 预付 ${h(q.prepay||'待查')}</p>`:''}
@@ -175,7 +188,6 @@ function decisions(){
   ${input('出发或入住日','start',seed.start,'date')}${input('回程或退房日','end',seed.end,'date')}${input('适用成人数','party',seed.party||state.project.party,'number','min="1" max="20" required')}
   ${input('全员 / 一间房总额','amount',seed.amount,'number','min="0" step="0.01" required')}
   ${select('原始币种','currency',['JPY','CNY','HKD','USD','TWD','KRW','EUR','SGD'],seed.currency||'JPY')}
-  ${input('原币 → 当前比较币种汇率','rate',seed.rate,'number','min="0" step="any"')}
   ${select('税费状态','taxStatus',['待核对','报价已含税','报价有未含税费'],seed.taxStatus||'待核对')}
   ${input('未含税费','taxes',seed.taxes,'number','min="0" step="0.01"')}${input('未含托运行李','baggage',seed.baggage,'number','min="0" step="0.01"')}
   ${input('机场交通、额外住宿等加项','extra',seed.extra,'number','min="0" step="0.01"')}${input('原始预订或报价链接','url',seed.url,'url')}
@@ -314,9 +326,19 @@ view.addEventListener('submit',event=>{
       }else for(const [date,day] of Object.entries(p.days))if(!day.items.length&&!day.locked&&(date<p.start||date>p.end))delete p.days[date];
       break;
     }
-    case 'currency':
-      if(state.currency!==data.currency)for(const quote of state.quotes)quote.rate='';
-      state.currency=data.currency;state.jpyRate=data.rate;break;
+    case 'article-batch':{
+      const matches=[...data.shares.matchAll(/https:\/\/(?:xhslink\.cn|xiaohongshu\.com|www\.xiaohongshu\.com)\/[^\s，。！）】]+/gi)];
+      let added=0;
+      for(const match of matches){
+        const [whole]=match, share=whole.replace(/[),.]+$/,'');
+        if(state.articles.some(x=>x.place===data.place&&x.url===share))continue;
+        const beginning=data.shares.lastIndexOf('\n',match.index)+1;
+        const title=data.shares.slice(beginning,match.index).trim().slice(0,120)||'小红书分享';
+        state.articles.push({place:data.place,title,url:share,type:'小红书分享 · 正文未核验',checked:new Date().toISOString()});added++;
+      }
+      if(!added){toast('没有找到新的小红书分享链接。');return;}
+      break;
+    }
     case 'quote':{
       if(data.end&&data.start&&data.end<data.start){toast('结束日期需要晚于或等于开始日期。');return;}
       if(!data.group.trim()||!data.name.trim()){toast('请填写组合名称和报价名称。');return;}
@@ -337,5 +359,9 @@ view.addEventListener('drop',e=>{
   dragged=null;save('已保存');render();
 });
 render();
+latestRates().then(value=>{
+  fx=value;
+  if([3,4].includes(tab)&&!editingProject&&!view.contains(document.activeElement))render();
+}).catch(()=>{});
 
 

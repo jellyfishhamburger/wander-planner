@@ -35,10 +35,22 @@ export function generate(plan, project, candidates) {
 export function priceFor(place,date) {
   return place?.price!==undefined && (!place.start||date>=place.start) && (!place.end||date<=place.end) ? place.price : null;
 }
-export function quoteValue(quote,base) {
-  const rate=quote.currency===base?1:Number(quote.rate);
+export function quoteValue(quote,rates) {
+  const rate=quote.currency==='CNY'?1:Number(rates[quote.currency]);
   if (!(rate>0)||quote.amount===''||quote.amount==null) return null;
   return (Number(quote.amount)+Number(quote.taxes||0)+Number(quote.baggage||0)+Number(quote.extra||0))*rate;
+}
+export function quoteCategories(quotes,rates){
+  const categories={flight:{total:0,count:0,missing:0},stay:{total:0,count:0,missing:0},other:{total:0,count:0,missing:0}};
+  for(const quote of quotes){
+    const category=quote.type==='机票'?'flight':['酒店','温泉住宿','额外住宿'].includes(quote.type)?'stay':'other';
+    const row=categories[category];
+    row.count++;
+    const value=quoteValue(quote,rates);
+    if(value===null)row.missing++;
+    else row.total+=value;
+  }
+  return categories;
 }
 export function extract(text) {
   const data={};
