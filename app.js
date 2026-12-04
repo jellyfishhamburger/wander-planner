@@ -1,6 +1,6 @@
 import { places, routes, sources, checked } from './data.js';
 import { statuses, uid, daysBetween, generate, priceFor, quoteValue, quoteCategories, extract } from './model.js';
-import { camera, mountMap } from './map.js';
+import { camera, hokkaidoView, mountMap } from './map.js';
 import { fallback, latestRates, rateSource } from './rates.js';
 import { featured, tripNotes, draftOptions, datedDraft } from './discovery.js';
 
@@ -15,7 +15,7 @@ const defaults={
 let state;
 try {state=JSON.parse(localStorage.getItem(key))||defaults;} catch {state=defaults;}
 let tab=0,selected='tengu',category='全部',editingProject=false,editingQuote=null,dragged=null;
-let discoveryMode='feed',guideId=null;
+let guideId=null, region='全部地区';
 let cleanups=[],noticeTimer;
 let fx=fallback;
 const $=id=>document.getElementById(id);
@@ -57,11 +57,11 @@ function projectView(){
   ${input('交通偏好','transport',p.transport)}${input('预算上限与币种','budget',p.budget)}</div>
   ${textArea('偏好与约束','notes',p.notes)}<div class="actions"><button class="primary">保存旅行项目</button>${button('project','关闭')}</div></form>`;
 }
-function guide(place){
+function guide(place,id='place-guide'){
   const story=featured.find(entry=>entry.id===place.id);
   if(!story)return '';
   const notes=story.notes.map(key=>tripNotes[key]);
-  return `<article class="card judgment" id="place-guide">
+  return `<article class="card judgment" id="${id}">
   <div class="guide-heading"><div><p class="eyebrow">${h(story.theme)}</p><h2>${h(place.name)}</h2></div><span class="pill">${h(story.recommendation)}</span></div>
   <p class="guide-lead">${h(story.lead)}</p>
   <dl><dt>为什么去</dt><dd>${h(story.payoff)}</dd><dt>什么情况下跳过</dt><dd>${h(story.caveat)}</dd>
@@ -73,11 +73,9 @@ function guide(place){
   </article>`;
 }
 function discovery(){
-  const modes=`<div class="chips browse-modes">${button('discovery-mode','精选体验','feed','aria-pressed="'+(discoveryMode==='feed')+'"')}${button('discovery-mode','探索地图','map','aria-pressed="'+(discoveryMode==='map')+'"')}</div>`;
-  if(discoveryMode==='map')return modes+explore();
   const active=guideId&&find(guideId);
-  return `<section class="discovery-heading"><div><h2>发现你喜欢的北海道</h2><p>从札幌出发，挑几件真正想做的事。</p></div>
-  ${button('tab','看三日草案',3,'class="planner-link"')}</section>${modes}<div class="discovery-grid">
+  return `${explore()}<section class="discovery-heading" id="featured"><div><h2>发现你喜欢的北海道</h2><p>从札幌出发，挑几件真正想做的事。</p></div>
+  ${button('tab','看三日草案',3,'class="planner-link"')}</section><div class="discovery-grid">
   ${featured.map(story=>{
     const place=find(story.id), saved=Boolean(state.saved[place.id]&&state.saved[place.id]!=='不感兴趣');
     return `<article class="experience-card">
@@ -89,9 +87,20 @@ function discovery(){
   }).join('')}</div>${active?guide(active):''}
   <p class="source-policy">精选依据为已读游客原文及官方交通资料，按冬季无车出行的取舍人工编选。具有明确导购内容的原文单独标记；没有计算全站口碑排名。</p>`;
 }
+const areas=['全部地区',...new Set(places.map(p=>p.area))];
+const regionPlaces=()=>places.filter(p=>region==='全部地区'||p.area===region);
+const visiblePlaces=()=>regionPlaces().filter(p=>category==='全部'||p.tags.includes(category));
+function fitVisiblePlaces(){
+  if(region==='全部地区'&&category==='全部'){Object.assign(camera,hokkaidoView);return;}
+  const filtered=visiblePlaces();
+  const bounds=key=>[Math.min(...filtered.map(p=>p[key])),Math.max(...filtered.map(p=>p[key]))];
+  const [south,north]=bounds('lat'),[west,east]=bounds('lng');
+  const span=Math.max((north-south)*1.4,east-west,.07);
+  Object.assign(camera,{lat:(north+south)/2,lng:(east+west)/2,zoom:Math.min(12,Math.max(6,Math.floor(Math.log2(360/span))))});
+}
 function explore(){
-  const filters=['全部',...new Set(places.flatMap(p=>p.tags))];
-  const visible=places.filter(p=>category==='全部'||p.tags.includes(category));
+  const filters=['全部',...new Set(regionPlaces().flatMap(p=>p.tags))];
+  const visible=visiblePlaces();
   const place=visible.find(p=>p.id===selected)||visible[0];
   selected=place.id;
   const articles=[...(['blue','falls','tree'].includes(place.id)?[{type:'游客原文',title:'Letters from Asia 美瑛冬日游记',url:sources.diary,body:'作者记述了冬季公共巴士拥挤、订餐和摄影步行经历，其公开目录提到青池、白须瀑布和圣诞树。',published:'2025-01-12',checked}]:[]),
@@ -100,12 +109,13 @@ function explore(){
     ...(['sankaku','tv','beer','odori','market'].includes(place.id)?[{type:'游客原文',title:'札幌与小樽三月公共交通游记 · Reddit',url:sources.marchTrip,body:'作者分享了不租车出游、机场列车拥挤、地下通道与餐厅排队的经历。三角市场的用餐评价属于个人体验。',checked:'2026-12-05'}]:[]),
     ...(['shrine','bath','hell'].includes(place.id)?[{type:'游客原文',title:'一月底北海道不自驾游记 · Reddit',url:sources.winterTrip,body:'作者去了雪中的北海道神宫，并预约巴士往返丰平峡温泉。其行程遇到降雪和停运风险，班次须重新查询。',checked:'2026-12-05'}]:[]),
     ...state.articles.filter(x=>x.place===place.id)];
-  return `<div class="chips">${filters.map(c=>button('filter',c,c,'aria-pressed="'+(category===c)+'"')).join('')}</div>
+  return `<div class="map-heading"><h2>北海道景点地图</h2><a href="#featured">看精选体验 ↓</a></div>
+  <div class="map-filters">${select('地区','region',areas,region)}${select('体验','category',filters,category)}</div>
   <div class="explore"><div class="map-shell"><div id="map" class="map" tabindex="0" aria-label="北海道地点地图"></div>
   <div class="map-controls"><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-out" aria-label="缩小">−</button><button id="zoom-home">复位</button></div>
   <div class="attribution">${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')}</div><p class="map-hint subtle">底图载入中。离线时可用坐标点和地点列表。</p></div>
-  <aside>${guide(place)}<article class="card detail"><span class="pill">${h(place.area)} · ${h(place.tags.join(' / '))}</span><h2>${h(place.name)}</h2>${photo(place)}
-  <p>${h(place.travel)}</p><p class="subtle">${place.price!==undefined?'¥'+n(place.price)+'／成人 · '+h(place.priceNote):'活动费用待核对'}<br>官方资料 · 查询 ${checked} · ${link(place.url,'打开来源')}</p>
+  <aside>${guide(place,'map-place-guide')}<article class="card detail"><span class="pill">${h(place.area)} · ${h(place.tags.join(' / '))}</span><h2>${h(place.name)}</h2>${photo(place)}
+  <p>${h(place.travel)}</p><p class="subtle">${place.price!==undefined?'¥'+n(place.price)+'／成人 · '+h(place.priceNote):'活动费用待核对'}<br>官方资料 · 查询 ${h(place.checked||checked)} · ${link(place.url,'打开来源')}</p>
   <div class="actions">${select('收藏状态','place-status',statuses,state.saved[place.id]||statuses[0],'data-place="'+place.id+'"')}
   ${button('save-place',state.saved[place.id]&&state.saved[place.id]!=='不感兴趣'?'取消收藏':'收藏地点',place.id)}</div>
   <details><summary>攻略与来源（${articles.length}）</summary>
@@ -255,9 +265,9 @@ function render(){
   $('trip-count').textContent=Object.values(state.saved).filter(x=>x!=='不感兴趣').length+' 个收藏 · '+state.plans.length+' 个方案';
   $('navigation').innerHTML=tabs.map(([i,name])=>button('tab',name,i,'aria-pressed="'+((tab===i||tab===2&&i===3)&&!editingProject)+'"')).join('');
   view.innerHTML=editingProject?projectView():renderers[tab]();
-  if(!editingProject&&tab===0&&discoveryMode==='map'){
-    const visible=places.filter(p=>category==='全部'||p.tags.includes(category));
-    mountMap($('map'),visible,selected,id=>{choosePlace(id,false);if(matchMedia('(max-width:720px)').matches)($('place-guide')||view.querySelector('.detail'))?.scrollIntoView({block:'start'});},cleanups);
+  if(!editingProject&&tab===0){
+    const visible=visiblePlaces();
+    mountMap($('map'),visible,selected,id=>{choosePlace(id,false);if(matchMedia('(max-width:720px)').matches)($('map-place-guide')||view.querySelector('.detail'))?.scrollIntoView({block:'start'});},cleanups,fitVisiblePlaces);
     for(const img of view.querySelectorAll('.place-photo')) img.addEventListener('error',()=>{img.hidden=true;img.style.display='none';});
   }
 }
@@ -280,12 +290,10 @@ document.addEventListener('click',event=>{
   const {action,id}=el.dataset;
   const p=plan();
   if(action==='tab'){editingProject=false;tab=Number(id);render();return;}
-  if(action==='discovery-mode'){discoveryMode=id;render();return;}
   if(action==='guide'){guideId=id;render();$('place-guide')?.scrollIntoView({block:'start'});return;}
-  if(action==='show-on-map'){discoveryMode='map';category='全部';choosePlace(id);$('map')?.scrollIntoView({block:'start'});return;}
+  if(action==='show-on-map'){region='全部地区';category='全部';choosePlace(id);$('map')?.scrollIntoView({block:'start'});return;}
   if(action==='project'){editingProject=!editingProject;render();return;}
-  if(action==='filter'){category=id;choosePlace(places.find(x=>id==='全部'||x.tags.includes(id)).id,false);return;}
-  if(action==='place'||action==='go-place'){tab=0;discoveryMode='map';if(action==='go-place')category='全部';choosePlace(id);return;}
+  if(action==='place'||action==='go-place'){tab=0;if(action==='go-place'){region='全部地区';category='全部';}choosePlace(id);return;}
   if(action==='edit-quote'||action==='cancel-quote'){
     editingQuote=action==='edit-quote'?id:null;render();$('quote-form')?.scrollIntoView({block:'start'});return;
   }
@@ -330,6 +338,13 @@ document.addEventListener('click',event=>{
 });
 view.addEventListener('change',event=>{
   const el=event.target;
+  if(tab===0&&(el.name==='region'||el.name==='category')){
+    if(el.name==='region'){region=el.value;category='全部';}else category=el.value;
+    const filtered=visiblePlaces();
+    fitVisiblePlaces();
+    choosePlace(filtered[0].id,false);
+    return;
+  }
   if(el.id==='quote-image'){
     const preview=$('quote-preview'), file=el.files[0];
     if(!file){preview.hidden=true;return;}

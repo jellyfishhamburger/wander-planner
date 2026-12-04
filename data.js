@@ -12,6 +12,23 @@ export const sources = {
   rail:'https://www.jrhokkaido.co.jp/global/'
 };
 export const places = [
+  {id:'clock',name:'札幌市钟楼',area:'札幌市区',tags:['摄影'],lat:43.0626,lng:141.3536,min:35,url:'https://www.sapporo.travel/en/spot/facility/clock_tower/',travel:'大通站步行可达，适合和电视塔、红砖厅舍一起走。',checked:'2026-12-05'},
+  {id:'brick',name:'北海道厅旧本厅舍',area:'札幌市区',tags:['摄影'],lat:43.0639,lng:141.3486,min:55,url:'https://www.sapporo.travel/en/spot/facility/former_hokkaido_government_office/',travel:'从札幌站步行。进馆日期和开放时间以官方公告为准。',checked:'2026-12-05'},
+  {id:'hokudai',name:'北海道大学札幌校区',area:'札幌市区',tags:['摄影'],lat:43.0719,lng:141.3441,min:75,url:'https://www.global.hokudai.ac.jp/access/sapporo-campus/',travel:'从 JR 札幌站北口走到正门。雪天可只走主路，教学区域按校方指引参观。',checked:'2026-12-05'},
+  {id:'takino',name:'泷野铃兰丘陵公园',area:'札幌郊外',tags:['自然风光'],lat:42.9127,lng:141.3805,min:150,url:'https://www.sapporo.travel/en/spot/facility/takino_suzuran_hillside_park/',travel:'地铁到真驹内再换巴士。玩雪设施季节开放，先查开园及末班车。',checked:'2026-12-05'},
+  {id:'village',name:'北海道开拓之村',area:'札幌郊外',tags:['特色体验'],lat:43.0499,lng:141.497,min:120,url:'https://www.kaitaku.or.jp/en/',travel:'从新札幌换乘巴士，冬季查闭馆日；历史建筑之间多为户外步行。',checked:'2026-12-05'},
+  {id:'aquarium',name:'小樽水族馆',area:'小樽',tags:['特色体验'],lat:43.2367,lng:141.011,min:120,url:'https://www.visit-hokkaido.jp/en/spot/detail_10113.html',travel:'JR 小樽站转往祝津的巴士。冬季展区、企鹅活动与停馆日期以馆方为准。',checked:'2026-12-05'},
+  {id:'artbase',name:'小樽艺术村',area:'小樽',tags:['特色体验'],lat:43.1983,lng:141.0028,min:90,url:'https://www.nitorihd.co.jp/otaru-art-base/en/access/',travel:'运河旁的多个展馆可分开选，适合风雪时替换户外景点。',checked:'2026-12-05'},
+  {id:'bank',name:'日本银行旧小樽支店',area:'小樽',tags:['特色体验'],lat:43.1969,lng:141.0015,min:45,url:'https://www3.boj.or.jp/otaru-m/en/',travel:'从 JR 小樽站沿都通方向步行。馆内开放日可在官网核对。',checked:'2026-12-05'},
+  {id:'shikisai',name:'四季彩之丘',area:'美瑛',tags:['自然风光'],lat:43.5285,lng:142.4656,min:90,url:'https://www.shikisainooka.jp/en',travel:'冬天看雪原，花田是其他季节的景观；无车需先落实冬季交通与回程。',checked:'2026-12-05'},
+  {id:'tomita',name:'富田农场',area:'富良野',tags:['自然风光'],lat:43.4183,lng:142.4266,min:75,url:'https://www.farm-tomita.co.jp/en/winter/',travel:'花田主要是暖季体验。冬季出发前查开放设施及车站接驳，不建议专为薰衣草安排。',checked:'2026-12-05'},
+  {id:'shikotsu',name:'支笏湖湖畔',area:'千岁',tags:['自然风光'],lat:42.7733,lng:141.4043,min:100,url:'https://www.sapporo.travel/en/spot/facility/lake_shikotsu/',travel:'从千岁方向搭巴士，提前核对冬季往返。冰涛祭属于特定日期活动。',checked:'2026-12-05'},
+  {id:'futami',name:'定山溪二见公园',area:'定山溪',tags:['自然风光'],lat:42.9635,lng:141.1628,min:50,url:'https://jozankei.jp/en/highlights/',travel:'可从定山溪温泉街步行；雪天沿开放步道走，吊桥周边通行视现场。',checked:'2026-12-05'},
+  {id:'nixe',name:'登别海洋公园尼克斯',area:'登别',tags:['特色体验'],lat:42.4533,lng:141.1802,min:135,url:'https://nixe-aqua.com/en/',travel:'靠近 JR 登别站，可和登别温泉二选一，或预留转乘与充足游览时间。',checked:'2026-12-05'},
+  {id:'hakomtn',name:'函馆山夜景',area:'函馆',tags:['摄影'],lat:41.7587,lng:140.704,min:100,url:'https://www.hakodate.travel/en/top7/',travel:'函馆市区转缆车，强风时需查运营。离札幌较远，适合另排函馆过夜。',checked:'2026-12-05'},
+  {id:'goryo',name:'五稜郭公园与塔',area:'函馆',tags:['摄影'],lat:41.794,lng:140.7564,min:110,url:'https://www.hakodate.travel/en/more-about-hakodate/goryokaku/',travel:'市电五稜郭公园前站下车后步行。登塔与公园可拆开安排。',checked:'2026-12-05'},
+  {id:'kanemori',name:'金森红砖仓库',area:'函馆',tags:['特色体验'],lat:41.7663,lng:140.7181,min:75,url:'https://www.hakodate.travel/en/sightseeing-spots/historic-building/kanemori-red-brick-warehouse/',travel:'函馆湾边，可从市电十字街站步行，与元町分段安排。',checked:'2026-12-05'},
+  {id:'asaichi',name:'函馆朝市',area:'函馆',tags:['美食'],lat:41.7722,lng:140.7259,min:60,url:'https://www.hakodate.travel/en/sightseeing-spots/shopping-spot/hakodate-morning-market/',travel:'紧邻 JR 函馆站，适合早上。价格看店铺当日菜单。',checked:'2026-12-05'},
   {id:'tengu',name:'小樽天狗山',area:'小樽',tags:['电影取景','摄影','自然风光'],lat:43.1762,lng:140.9745,min:120,url:'https://www.visit-hokkaido.jp/en/spot/detail_10038.html',travel:'JR 小樽站转巴士，旅游局标注约 20 分钟。缆车停运和票价请查官网。'},
   {id:'temiya',name:'旧手宫线遗址',area:'小樽',tags:['摄影'],lat:43.1982,lng:141.0006,min:50,url:'https://www.visit-hokkaido.jp/en/spot/detail_10528.html',travel:'北海道旅游局标注，从 JR 小樽站步行约 15 分钟。'},
   {id:'canal',name:'小樽运河',area:'小樽',tags:['摄影','特色体验'],lat:43.1995,lng:141.0018,min:60,url:'https://otaru.gr.jp/shop/otarucanal',travel:'从 JR 小樽站步行至运河，入夜后冬季路面可能结冰。'},

@@ -9,8 +9,9 @@ function unproject(x,y,zoom) {
   const size=tileSize*2**zoom;
   return [Math.atan(Math.sinh(Math.PI*(1-2*y/size)))*180/Math.PI,x/size*360-180];
 }
-export const camera={lat:43.174,lng:141.64,zoom:8};
-export function mountMap(map,places,selected,choose,cleanups) {
+export const hokkaidoView=Object.freeze({lat:42.77,lng:141.55,zoom:7});
+export const camera={...hokkaidoView};
+export function mountMap(map,places,selected,choose,cleanups,resetView=()=>Object.assign(camera,hokkaidoView)) {
   const tiles=new Map();
   const hint=document.querySelector('.map-hint');
   const tileLayer=document.createElement('div');
@@ -96,7 +97,7 @@ export function mountMap(map,places,selected,choose,cleanups) {
   };
   document.querySelector('#zoom-in').onclick=()=>zoom(1);
   document.querySelector('#zoom-out').onclick=()=>zoom(-1);
-  document.querySelector('#zoom-home').onclick=()=>{Object.assign(camera,{lat:43.174,lng:141.64,zoom:8});draw();};
+  document.querySelector('#zoom-home').onclick=()=>{resetView();draw();};
   const observer=new ResizeObserver(()=>draw());
   observer.observe(map);cleanups.push(()=>observer.disconnect());
   draw();
