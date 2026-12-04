@@ -1,6 +1,7 @@
 export const checked = '2026-12-04';
 export const sources = {
   diary:'https://lettersfromasia.com/hokkaido-trip-diaries-2024/',
+  rednoteTrip:'https://www.rednote.com/discovery/item/6b07d35e000000002a00e6b6',
   film:'https://www.youtube.com/watch?v=AOFHS0DPr5A',
   bus:'https://www.sapporo-kokusai.jp/en/access/',
   ski:'https://www.sapporo-kokusai.jp/en/price/',
@@ -11,6 +12,10 @@ export const sources = {
 export const places = [
   {id:'tengu',name:'小樽天狗山',area:'小樽',tags:['电影取景','摄影','自然风光'],lat:43.1762,lng:140.9745,min:120,url:'https://www.visit-hokkaido.jp/en/spot/detail_10038.html',travel:'JR 小樽站转巴士，旅游局标注约 20 分钟。缆车停运和票价请查官网。'},
   {id:'temiya',name:'旧手宫线遗址',area:'小樽',tags:['摄影'],lat:43.1982,lng:141.0006,min:50,url:'https://www.visit-hokkaido.jp/en/spot/detail_10528.html',travel:'北海道旅游局标注，从 JR 小樽站步行约 15 分钟。'},
+  {id:'canal',name:'小樽运河',area:'小樽',tags:['摄影','特色体验'],lat:43.1995,lng:141.0018,min:60,url:'https://otaru.gr.jp/shop/otarucanal',travel:'从 JR 小樽站步行至运河，入夜后冬季路面可能结冰。'},
+  {id:'funami',name:'船见坂',area:'小樽',tags:['摄影'],lat:43.1998,lng:140.9919,min:35,url:'https://www.visit-hokkaido.jp/en/spot/detail_10193.html',travel:'从 JR 小樽站步行。坡度较大，雪天注意脚下，从人行道取景。'},
+  {id:'musicbox',name:'小樽八音盒博物馆',area:'小樽',tags:['摄影','特色体验'],lat:43.1909,lng:141.0075,min:60,url:'https://www.visit-hokkaido.jp/en/spot/detail_10110.html',travel:'主馆在堺町一带，从 JR 南小樽站步行。'},
+  {id:'shiki',name:'美瑛四季之塔',area:'美瑛',tags:['摄影','特色体验'],lat:43.5883,lng:142.4669,min:40,url:'https://www.biei-hokkaido.jp/en/facility/shiki-no-tou-tower',travel:'位于美瑛町役场旁。旅游协会标注从 JR 美瑛站步行约 7 分钟。'},
   {id:'blue',name:'白金青池',area:'美瑛',tags:['自然风光','摄影'],lat:43.4934,lng:142.6147,min:60,url:'https://www.biei-hokkaido.jp/en/facility/shirogane-blue-pond',travel:'从美瑛站搭道北巴士。先核对末班和点灯日期，冬季积雪可能覆盖水面。'},
   {id:'falls',name:'白须瀑布',area:'美瑛',tags:['自然风光','摄影'],lat:43.4755,lng:142.6393,min:45,url:'https://www.biei-hokkaido.jp/en/27188',travel:'到白金温泉一带，冬季巴士班次和步行路况需查。'},
   {id:'tree',name:'美瑛圣诞树',area:'美瑛',tags:['自然风光','摄影'],lat:43.5413,lng:142.4424,min:45,url:'https://www.biei-hokkaido.jp/en/27961',travel:'可查美瑛站旁观光案内所出发的冬季接驳。周围是私人农田，请遵守现场标识。'},
@@ -20,6 +25,9 @@ export const places = [
   {id:'bath',name:'丰平峡温泉',area:'定山溪',tags:['温泉','特色体验'],lat:42.9528,lng:141.1542,min:120,url:sources.bath,travel:'搭乘往定山溪方向巴士，按设施官网核对到站与回程。',price:1300,priceNote:'成人日归入浴含税公布价，交通和毛巾另计。'},
   {id:'market',name:'二条市场',area:'札幌市区',tags:['美食'],lat:43.0587,lng:141.3578,min:60,url:'https://www.sapporo.travel/en/spot/facility/nijo_fish_market/',travel:'札幌市区，可从大通一带步行。各店营业和餐费不同。'},
   {id:'odori',name:'大通公园',area:'札幌市区',tags:['摄影','特色体验'],lat:43.0599,lng:141.3476,min:60,url:'https://www.sapporo.travel/en/spot/facility/odori_park/',travel:'可搭地铁到大通站。冬季活动与点灯以当天公告为准。'},
+  {id:'nakajima',name:'中岛公园',area:'札幌市区',tags:['自然风光','摄影'],lat:43.0441,lng:141.3544,min:60,url:'https://www.sapporo.travel/en/spot/facility/nakajima_park/',travel:'地铁南北线至中岛公园站。园内设施请分别查看冬季开放情况。'},
+  {id:'tanuki',name:'狸小路商店街',area:'札幌市区',tags:['美食','特色体验'],lat:43.0566,lng:141.3523,min:60,url:'https://www.sapporo.travel/en/spot/facility/tanukikoji_shopping_arcade/',travel:'大通和薄野之间的有顶商店街，可与薄野步行串联。'},
+  {id:'susukino',name:'薄野十字路口',area:'札幌市区',tags:['摄影','美食'],lat:43.0555,lng:141.3535,min:35,url:'https://www.sapporo.travel/en/night-view-guide/spot/cocono-susukino/',travel:'地铁薄野站。可在 COCONO TERRACE 望向路口和 Nikka 霓虹招牌。'},
   {id:'moiwa',name:'藻岩山夜景',area:'札幌市区',tags:['摄影','自然风光'],lat:43.0222,lng:141.3222,min:120,url:'https://www.sapporo.travel/en/spot/facility/mount_moiwayama/',travel:'可乘市电至缆车入口站再换乘。出发前确认缆车风雪停运与回程时刻。'},
   {id:'choco',name:'白色恋人公园',area:'札幌市区',tags:['美食','特色体验'],lat:43.0880,lng:141.2716,min:90,url:'https://www.sapporo.travel/en/spot/facility/shiroi_koibito_park/',travel:'从地铁宫之泽站步行。工厂参观、体验内容和费用请查园方。'},
   {id:'moere',name:'莫埃来沼公园',area:'札幌市区',tags:['自然风光','摄影'],lat:43.1244,lng:141.4300,min:120,url:'https://www.sapporo.travel/en/spot/facility/moerenuma_park/',travel:'从市区搭乘地铁及巴士。冬季优先核对东入口和玻璃金字塔开放时间。'},
