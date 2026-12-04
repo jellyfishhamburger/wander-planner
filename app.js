@@ -63,6 +63,8 @@ function explore(){
   const articles=[...(['blue','falls','tree'].includes(place.id)?[{type:'游客原文',title:'Letters from Asia 美瑛冬日游记',url:sources.diary,body:'作者记述了冬季公共巴士拥挤、订餐和摄影步行经历，其公开目录提到青池、白须瀑布和圣诞树。',published:'2025-01-12',checked}]:[]),
     ...(place.id==='tengu'?[{type:'新闻原文',title:'北海道 UHB ·《情书》取景地报道',url:sources.film,published:'2024-12-07',checked}]:[]),
     ...(['tengu','canal','funami','musicbox','shiki','nakajima','tanuki','susukino','choco'].includes(place.id)?[{type:'游客笔记来源',title:'北海道三日游｜小樽、美瑛、札幌',url:sources.rednoteTrip,body:'作者记录了从札幌搭公共交通往返小樽、美瑛，以及札幌市区步行游览。八音盒博物馆来自作者的评论补充。车次和费用以本次实际查询为准。',checked:'2026-12-05'}]:[]),
+    ...(['sankaku','tv','beer','odori','market'].includes(place.id)?[{type:'游客原文',title:'札幌与小樽三月公共交通游记 · Reddit',url:sources.marchTrip,body:'作者分享了不租车出游、机场列车拥挤、地下通道与餐厅排队的经历。三角市场的用餐评价属于个人体验。',checked:'2026-12-05'}]:[]),
+    ...(['shrine','bath','hell'].includes(place.id)?[{type:'游客原文',title:'一月底北海道不自驾游记 · Reddit',url:sources.winterTrip,body:'作者去了雪中的北海道神宫，并预约巴士往返丰平峡温泉。其行程遇到降雪和停运风险，班次须重新查询。',checked:'2026-12-05'}]:[]),
     ...state.articles.filter(x=>x.place===place.id)];
   return `<div class="chips">${filters.map(c=>button('filter',c,c,'aria-pressed="'+(category===c)+'"')).join('')}</div>
   <div class="explore"><div class="map-shell"><div id="map" class="map" tabindex="0" aria-label="北海道地点地图"></div>
